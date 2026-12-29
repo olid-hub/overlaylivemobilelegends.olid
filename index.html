@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Overlay MLBB</title>
+<meta name="claude:search" content="Editor overlay live streaming Mobile Legends memanjang bergaya ungu dan hitam. Teks VIP, harga request, menang dan kalah bisa diketik sendiri, lalu dibuat link untuk aplikasi streaming.">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--page:#eef0f4;--tx:#141826;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#080a0f;--tx:#e8ebf2}}
+:root[data-theme=dark]{--page:#080a0f;--tx:#e8ebf2}
+body{margin:0;padding:16px;background:var(--page);color:var(--tx);font:700 17px 'Chakra Petch','Arial Narrow',sans-serif}
+body.live{padding:0;background:transparent}
+.ov{display:grid;grid-template-columns:1fr 1.2fr .9fr;width:460px;max-width:100%;color:#fff;background:var(--bg);border:2px solid var(--a);box-shadow:0 0 12px #7a22ccaa,inset 0 0 18px #661bb855;line-height:1.1;box-sizing:border-box;position:relative;overflow:hidden;text-align:center}
+.col{white-space:nowrap;overflow:hidden;padding-bottom:3px}
+.col+.col{border-left:2px solid var(--a)}
+.col i{display:block;font-style:normal;font-size:14px;letter-spacing:2px;background:var(--h);color:var(--ht,#fff);padding:1px 0;margin-bottom:2px}
+.col div{font-size:14px;padding:0 4px;text-shadow:0 0 6px #8c3fe0}
+.col .win,.col .lose{display:flex;justify-content:center;align-items:baseline;gap:8px;font-size:15px}
+.col b{font-size:25px;line-height:1}
+.win{color:#7dffc0}.lose{color:#ff8fb8}
+.ov:after{content:'';position:absolute;top:0;bottom:0;left:-80px;width:50px;background:linear-gradient(90deg,transparent,#fff5,transparent);animation:sh 4s infinite}
+@keyframes sh{40%,100%{left:110%}}
+@media(prefers-reduced-motion:reduce){.ov:after{display:none}}
+.s1{--bg:linear-gradient(0deg,#430d80,#14042b 45%,#000 80%);--a:#7422c9;--h:#7422c9}
+h2{font-size:18px;margin:14px 0 4px}
+.ed{width:460px;max-width:100%;display:grid;gap:8px}
+input,textarea{font:inherit;width:100%;box-sizing:border-box;padding:6px;border-radius:6px;border:1px solid #8891a8;background:transparent;color:inherit}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const q=new URLSearchParams(location.search),app=document.getElementById('app');
+let d={w:'66',l:'49',v:'2K / match\n5K / 3 match\n15K / 10 match',r:'Role 2K\nHero Meta 5K\nOff-Meta 10K',id:'',server:'',u:/\.(vercel\.app|github\.io)$/.test(location.hostname)?location.origin+location.pathname:''};
+const live=q.has('s');
+if(!live)try{Object.assign(d,JSON.parse(localStorage.getItem('ov5')||'{}'))}catch(e){}
+for(const k of ['w','l','v','r'])if(q.has(k))d[k]=q.get(k);
+function el(tag,cls,text,parent){const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e}
+function card(s,parent){
+  const o=el('div','ov s'+s,'',parent);
+  for(const [t,k] of [['VIP','v'],['REQUEST','r']]){const c=el('div','col','',o);el('i','',t,c);for(const line of d[k].split('\n'))el('div','',line,c)}
+  const wl=el('div','col','',o);el('i','','WIN / LOSE',wl);
+  for(const [n,k,c] of [['WIN','w','win'],['LOSE','l','lose']]){const row=el('div',c,n,wl);el('b','',d[k],row)}
+}
+const api=(i,z)=>fetch('/api/data?'+new URLSearchParams({id:i,server:z}),{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject());
+if(live){
+  document.body.className='live';
+  const id=q.get('id'),sv=q.get('server');
+  if(id&&sv){d.w=d.l='-'}
+  card(1,app);
+  if(id&&sv){const up=()=>api(id,sv).then(t=>{d.w=String(t.win-(+q.get('dw')||0));d.l=String(t.lose-(+q.get('dl')||0));app.textContent='';card(1,app)}).catch(()=>{}).finally(()=>setTimeout(up,30000));up()}
+}
+else{
+  const ed=el('div','ed','',app);
+  for(const [k,label,tag] of [['w','Win','input'],['l','Lose','input'],['v','VIP (satu baris satu harga)','textarea'],['r','Request (satu baris satu harga)','textarea'],['id','Role ID (untuk otomatis)','input'],['server','Server','input'],['u','Link web lu (Vercel)','input']]){
+    const lab=el('label','',label,ed),f=el(tag,'','',lab);f.value=d[k];f.rows=3;
+    f.oninput=()=>{d[k]=f.value.trim&&(k==='id'||k==='server')?f.value.replace(/\D/g,''):f.value;if(k==='id'||k==='server')sync();draw()};
+  }
+  const st=el('div','','',ed),list=el('div','','',app);
+  let t=null,timer;
+  function sync(){
+    t=null;clearTimeout(timer);st.textContent='';
+    if(!d.id||!d.server)return;
+    st.textContent='Mengambil data akun...';
+    const key=d.id+':'+d.server;
+    timer=setTimeout(()=>api(d.id,d.server).then(x=>{if(key!==d.id+':'+d.server)return;t=x;st.textContent='Tersambung. Total ranked di data: '+x.win+' win, '+x.lose+' lose';draw()}).catch(()=>{st.textContent='Data akun belum bisa diambil';}),800);
+  }
+  function draw(){
+    list.textContent='';
+    
+    [0].forEach(i=>{
+      el('h2','','Preview',list);card(i+1,list);
+      const out=el('input','','',el('div','ed','',list));out.readOnly=true;out.onfocus=()=>out.select();
+      out.value=d.u?d.u.split('?')[0]+'?'+new URLSearchParams(d.id&&d.server?(t?{s:1,id:d.id,server:d.server,dw:t.win-d.w,dl:t.lose-d.l,v:d.v,r:d.r}:{}):{s:1,w:d.w,l:d.l,v:d.v,r:d.r}):'Isi link web lu dulu';
+      if(d.u&&d.id&&d.server&&!t)out.value='Menunggu data akun...';
+    });
+    try{localStorage.setItem('ov5',JSON.stringify(d))}catch(e){}
+  }
+  sync();draw();
+}
+</script>
+</body>
+</html>
