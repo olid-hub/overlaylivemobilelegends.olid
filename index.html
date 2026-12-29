@@ -47,6 +47,9 @@ function card(s,parent){
 const api=(i,z)=>fetch('/api/data?'+new URLSearchParams({id:i,server:z}),{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject());
 if(live){
   document.body.className='live';
+  app.style.cssText='position:fixed;left:50%;top:50%;width:460px';
+  const fit=()=>{app.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/484,innerHeight/(app.offsetHeight+24))+')'};
+  addEventListener('resize',fit);new ResizeObserver(fit).observe(app);
   const id=q.get('id'),sv=q.get('server');
   if(id&&sv){d.w=d.l='-'}
   card(1,app);
